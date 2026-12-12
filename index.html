@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watt &amp; Sog – Gezeiten-Grindspiel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Watt &amp; Sog</h1>
+      <span class="badge" id="tide-badge">Tide #1</span>
+    </div>
+
+    <div class="resources" aria-label="Ressourcen">
+      <div class="res-pill" title="Muscheln – Währung für Bauten">
+        <span class="res-label">Muscheln</span>
+        <strong id="res-shells" class="mono">32</strong>
+      </div>
+      <div class="res-pill" title="Schlick – entsteht beim Graben, füllt Gruben">
+        <span class="res-label">Schlick</span>
+        <strong id="res-silt" class="mono">4</strong>
+      </div>
+      <div class="res-pill res-pearl" title="Perlen – für dauerhafte Werkstatt-Upgrades">
+        <span class="res-label">Perlen</span>
+        <strong id="res-pearls" class="mono">0</strong>
+      </div>
+      <div class="res-pill" title="Dauerhafter Bonus alle 5 Tiden">
+        <span class="res-label">Bonus</span>
+        <strong id="res-bonus" class="mono">+0%</strong>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-ghost" id="btn-mute" aria-pressed="false">Ton: An</button>
+      <button type="button" class="btn-ghost" id="btn-help">Regeln</button>
+      <button type="button" class="btn-ghost btn-danger-text" id="btn-reset">Neu</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="board-column" aria-label="Spielfeld">
+      <div class="tide-bar">
+        <div class="tide-status">
+          <span class="phase-pill" id="phase-pill">EBBE</span>
+          <strong id="event-name">Frische Brise</strong>
+          <span class="event-desc" id="event-desc">Ausgeglichene Tide</span>
+        </div>
+        <div class="tide-controls">
+          <span class="timer mono" id="phase-timer">20.0s</span>
+          <button type="button" class="btn-primary" id="btn-call-flood">Flut rufen (+15%)</button>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="phase-progress"></div>
+      </div>
+
+      <div class="canvas-shell" id="canvas-shell">
+        <canvas
+          id="game-canvas"
+          tabindex="0"
+          aria-label="10 mal 10 Watt-Spielfeld. Klicke oder nutze Pfeiltasten und Enter."
+        ></canvas>
+      </div>
+
+      <div class="board-footer">
+        <p class="tile-inspector mono" id="tile-inspector">Fahre über ein Feld für Details · Küste (Süden) liegt unten</p>
+        <p class="status-banner" id="status-banner" aria-live="polite">Ebbe! Grabe im Schlick, sammle Muscheln und sichere deine Reusen.</p>
+      </div>
+    </section>
+
+    <aside class="side-column" aria-label="Werkzeuge, Aufträge und Werkstatt">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Werkzeug</h2>
+          <span class="hint mono">Tasten 1–7</span>
+        </div>
+        <div class="tool-grid" id="tool-grid">
+          <button type="button" class="tool-btn is-active" data-tool="dig">
+            <span class="tool-name">1 · Spaten</span>
+            <span class="tool-meta">Graben (-1) / Ernten</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="fill">
+            <span class="tool-name">2 · Schlick</span>
+            <span class="tool-meta">Auffüllen (+1) · 1S</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="trap">
+            <span class="tool-name">3 · Reuse</span>
+            <span class="tool-meta">Fängt Beute · 12M</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="wall">
+            <span class="tool-name">4 · Damm</span>
+            <span class="tool-meta">Bremst Sog · 18M</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="anchor">
+            <span class="tool-name">5 · Anker</span>
+            <span class="tool-meta">Schützt +4 Nachbarn · 24M</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="siphon">
+            <span class="tool-name">6 · Sog-Pumpe</span>
+            <span class="tool-meta">Starker Sog → Perlen · 40M</span>
+          </button>
+          <button type="button" class="tool-btn tool-demolish" data-tool="demolish">
+            <span class="tool-name">7 · Rückbau</span>
+            <span class="tool-meta">50% Muscheln zurück</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel directive-panel">
+        <div class="panel-head">
+          <h2>Gezeiten-Auftrag</h2>
+          <span class="forecast-chip" id="next-event-chip">Nächste: Springflut</span>
+        </div>
+        <p class="directive-text" id="directive-label">Sammle 25 Muscheln</p>
+        <div class="directive-foot">
+          <div class="directive-bar-wrap">
+            <div class="directive-bar" id="directive-bar"></div>
+          </div>
+          <span class="mono directive-count" id="directive-count">0 / 25</span>
+          <span class="mono directive-reward" id="directive-reward">+2P +15M</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Werkstatt</h2>
+          <span class="hint">Dauerhaft (Perlen)</span>
+        </div>
+        <ul class="upgrade-list" id="upgrade-list"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="help-dialog" closedby="any" aria-labelledby="help-title">
+    <h1 id="help-title">So funktioniert Watt &amp; Sog</h1>
+    <ul class="help-list">
+      <li><strong>Ebbe:</strong> Klicke oder ziehe über Felder, um Muscheln einzusammeln und mit dem <em>Spaten</em> tiefer zu graben (bis -4). Tiefere Gruben geben mehr Beute und <em>Schlick</em>.</li>
+      <li><strong>Der Sog-Twist:</strong> Die Flut kommt immer von unten (Süden). Jedes tiefe Loch verstärkt dort den Sog – ungesicherte <em>Reusen</em> mit rotem <strong>!</strong> werden weggespült.</li>
+      <li><strong>Schutz bauen:</strong> Baue südlich vor Reusen einen <em>Damm</em>, setze daneben einen <em>Anker</em> oder fülle gefährliche Rinnen mit <em>Schlick</em> wieder auf.</li>
+      <li><strong>Endlos-Loop:</strong> Alle 5 Tiden steigt dein dauerhafter Beute-Bonus um +12%. Mit <em>Perlen</em> schaltest du Werkstatt-Upgrades frei.</li>
+    </ul>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn-primary" autofocus>Verstanden</button>
+    </form>
+  </dialog>
+
+  <dialog id="reset-dialog" closedby="any" aria-labelledby="reset-title">
+    <h1 id="reset-title">Spielstand zurücksetzen?</h1>
+    <p>Dein aktuelles Wattfeld, alle Muscheln, Perlen und Werkstatt-Upgrades werden gelöscht.</p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn-ghost" autofocus>Abbrechen</button>
+      <button value="confirm" class="btn-danger">Alles zurücksetzen</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
